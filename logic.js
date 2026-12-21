@@ -24,7 +24,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var UI_VERSION = 'ui-s7-3'; // サインインのあと Google の窓を隠す・上の帯を固定に戻す・「詳しく」に上のボタンの状態（2026-12-21）。前は ui-s7-2: 上の帯の固定（ui-s7-1）をやめた ── iPhone の実機で帯のボタンが押せなくなった。ホーム画面のアイコンは残す（2026-12-21、計画 zc-2026-12-s7）。前は ui-s6a-1: 計画 zc-2026-12-s6a の C3（夜の処理の欄と注意の帯・削除済みの番号と日付・削除待ちの日数を設定から・ID を読めない行の本数）。前は ui-s5-2: 計画 zc-2026-12-s5 の C4（ラベルに載せる項目・右上の「QRを読む」・待つ間の動き）。前は ui-s5-1: 計画 zc-2026-12-s5 の C2（QR の読み取り・ラベルの印刷・QR の表示）。前は ui-s4d-2: 計画 zc-2026-12-s4d の C4（V-1 の答え「A ほかの欄にそろえる」── メールの欄を欄の見た目の決まりに入れた）。前は ui-s4d-1: 計画 zc-2026-12-s4d の C2（利用者の管理 ── 段 4 の補遺 第3部 §38・§40・§40.1）。前は ui-photospeed-1: 計画 zc-2026-12-photospeed の P1（写真をまとめて読む getPhotos・一覧は見えている行だけ・復元の欄の送り位置 H-1 ── 段 4 の補遺 第1部 第20版 §8.3a）。前は ui-s4c-2: 計画 zc-2026-12-s4c の C4（実機の答えの直し ── 削除待ちの一覧の行をカードに・「丸ごと廃棄」「誤登録の取消」の文字を danger に）。前は ui-s4c-1: 計画 zc-2026-12-s4c の C2（ロールの丸ごとの廃棄・誤登録の取消・その戻しと、削除待ちの一覧 ── 段 4 の補遺 第2部 §29・§29.1・§31 の 5〜7c）。前は ui-uilook-3: 計画 zc-2026-12-uilook の U5（入荷登録の 1 段目の主ボタンの文「次へ（長さの登録）」・入荷時の長さの段に ±10 m のボタン・0 m の保存の確かめの文 ── ユーザーの指示）。前は ui-uilook-2: 計画 zc-2026-12-uilook の U5（実機の答えの直し ── 見た目の基準 第5版: ゲージをモックの部品に・送り位置ほか）。前は ui-uilook-1: // 計画 zc-2026-12-uilook の U3（画面の見た目の仕上げ ── 見た目の基準 uilook-acceptance 第3版）。前は ui-rollattrs-1。前は ui-s4b-1: // 計画 zc-2026-12-s4b の C2（生地マスタと写真・生地の確認中 ── 段 4 の補遺 第1部 第10版 §7・§8・§10・§14 の 6）。前は ui-s3b-1: // 計画 zc-2026-12-s3b の C2（復元・要確認の印の一覧・確認済みにする ── 段 3 の補遺 第9版 §8.4・§10・§14 の 7）。前は ui-s2c3-1: // 計画 zc-2026-12-s2c3 の C3（入荷時長さの訂正と付帯情報の編集 ── C0 ③④・段 2 の補遺 第2部 §18）。前は ui-s2c2-2: // 計画 zc-2026-12-s2c2 の C6 の前の直し（保存の成功の返事で生地の前に読んだ中身の行を差し替える ── 対応表 §15・U-2）。前は ui-s2c2-1: 計画 zc-2026-12-s2c2 の C1（保存を待たずに次へ・自動のサインイン・種別の既定・ゲージ・履歴）。前は ui-s2c-1: 計画 zc-2026-12-s2c1 の C1（入荷登録の画面）。前は ui-s2s-2（S-2・S-3・S-5）、ui-s2s-1（開発用の道 L-7・底を測る道具）、段 2 の中の最後は ui-s2b-2
+  var UI_VERSION = 'ui-s7-4'; // 生地一覧を仕入先でも探せる・仕入先のプルダウン・在庫がある生地だけ表示（2026-12-21）。前は ui-s7-3: サインインのあと Google の窓を隠す・上の帯を固定に戻す・「詳しく」に上のボタンの状態（2026-12-21）。前は ui-s7-2: 上の帯の固定（ui-s7-1）をやめた ── iPhone の実機で帯のボタンが押せなくなった。ホーム画面のアイコンは残す（2026-12-21、計画 zc-2026-12-s7）。前は ui-s6a-1: 計画 zc-2026-12-s6a の C3（夜の処理の欄と注意の帯・削除済みの番号と日付・削除待ちの日数を設定から・ID を読めない行の本数）。前は ui-s5-2: 計画 zc-2026-12-s5 の C4（ラベルに載せる項目・右上の「QRを読む」・待つ間の動き）。前は ui-s5-1: 計画 zc-2026-12-s5 の C2（QR の読み取り・ラベルの印刷・QR の表示）。前は ui-s4d-2: 計画 zc-2026-12-s4d の C4（V-1 の答え「A ほかの欄にそろえる」── メールの欄を欄の見た目の決まりに入れた）。前は ui-s4d-1: 計画 zc-2026-12-s4d の C2（利用者の管理 ── 段 4 の補遺 第3部 §38・§40・§40.1）。前は ui-photospeed-1: 計画 zc-2026-12-photospeed の P1（写真をまとめて読む getPhotos・一覧は見えている行だけ・復元の欄の送り位置 H-1 ── 段 4 の補遺 第1部 第20版 §8.3a）。前は ui-s4c-2: 計画 zc-2026-12-s4c の C4（実機の答えの直し ── 削除待ちの一覧の行をカードに・「丸ごと廃棄」「誤登録の取消」の文字を danger に）。前は ui-s4c-1: 計画 zc-2026-12-s4c の C2（ロールの丸ごとの廃棄・誤登録の取消・その戻しと、削除待ちの一覧 ── 段 4 の補遺 第2部 §29・§29.1・§31 の 5〜7c）。前は ui-uilook-3: 計画 zc-2026-12-uilook の U5（入荷登録の 1 段目の主ボタンの文「次へ（長さの登録）」・入荷時の長さの段に ±10 m のボタン・0 m の保存の確かめの文 ── ユーザーの指示）。前は ui-uilook-2: 計画 zc-2026-12-uilook の U5（実機の答えの直し ── 見た目の基準 第5版: ゲージをモックの部品に・送り位置ほか）。前は ui-uilook-1: // 計画 zc-2026-12-uilook の U3（画面の見た目の仕上げ ── 見た目の基準 uilook-acceptance 第3版）。前は ui-rollattrs-1。前は ui-s4b-1: // 計画 zc-2026-12-s4b の C2（生地マスタと写真・生地の確認中 ── 段 4 の補遺 第1部 第10版 §7・§8・§10・§14 の 6）。前は ui-s3b-1: // 計画 zc-2026-12-s3b の C2（復元・要確認の印の一覧・確認済みにする ── 段 3 の補遺 第9版 §8.4・§10・§14 の 7）。前は ui-s2c3-1: // 計画 zc-2026-12-s2c3 の C3（入荷時長さの訂正と付帯情報の編集 ── C0 ③④・段 2 の補遺 第2部 §18）。前は ui-s2c2-2: // 計画 zc-2026-12-s2c2 の C6 の前の直し（保存の成功の返事で生地の前に読んだ中身の行を差し替える ── 対応表 §15・U-2）。前は ui-s2c2-1: 計画 zc-2026-12-s2c2 の C1（保存を待たずに次へ・自動のサインイン・種別の既定・ゲージ・履歴）。前は ui-s2c-1: 計画 zc-2026-12-s2c1 の C1（入荷登録の画面）。前は ui-s2s-2（S-2・S-3・S-5）、ui-s2s-1（開発用の道 L-7・底を測る道具）、段 2 の中の最後は ui-s2b-2
   var WAIT_MS = 30000; // 画面の待ちの上限（補遺 §6。AC-U-8 第5版 ── 段 2 の M-2。錠を待つ上限 10 秒は受け口の側で変えない）
   var REASON_MAX = 500; // 保存のコメントの上限（受け口 12_entry.gs の parseRequest_ と同じ。AC-U-W-12）
   var CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -1964,7 +1964,7 @@
   /** 生地詳細の見出しの 2 行目（E-10）: 「カラー ・ 記号 ・ 品番」。生地の欄の確認中は空。 */
   function fabricHeadSub(f) { return !f || f.fabricChecking === true ? '' : dotJoin([strOf(f.color), strOf(f.fabricCode), strOf(f.makerItemNo)]); }
   /**
-   * 検索（M-50）: 生地名・カラー・記号のどれかに q が含まれるか。大文字と小文字・全角と半角を区別しない（NFKC で揃える）。
+   * 検索（M-50）: 生地名・カラー・記号・仕入先（生地の種類の名前か、標準の仕入先）のどれかに q が含まれるか。大文字と小文字・全角と半角を区別しない（NFKC で揃える）。
    * q が空なら全部。生地の欄の確認中の行は、q が在るときは出さない。
    */
   function foldText(t) { var x = strOf(t); try { x = x.normalize('NFKC'); } catch (e) { /* 古い端末: そのまま */ } return x.toLowerCase(); }
@@ -1972,7 +1972,17 @@
     var k = foldText(q).trim();
     if (k === '') return true;
     if (!f || f.fabricChecking === true) return false;
-    return [f.fabricName, f.color, f.fabricCode].some(function (v) { return foldText(v).indexOf(k) >= 0; });
+    return [f.fabricName, f.color, f.fabricCode, f.fabricType, f.defaultSupplier].some(function (v) { return foldText(v).indexOf(k) >= 0; });
+  }
+  /** 絞り込みの仕入先（M-50a）: 標準の仕入先。空なら生地の種類の名前。生地の欄の確認中は空（選択肢にも出さない・選んでいる間は行を出さない）。 */
+  function fabricSupplier(f) { return !f || f.fabricChecking === true ? '' : strOf(f.defaultSupplier).trim() || strOf(f.fabricType).trim(); }
+  /** 「在庫がある生地だけ表示」（M-50b）で隠してよいか: 総残量が 0 と確かなときだけ。数が確かめられない行（確認中・要確認）は隠さない。 */
+  function fabricSurelyEmpty(f) { return !!f && f.checking === false && f.totalUnits === 0; }
+  /** 絞り込みの選択肢: 出ている生地の仕入先を、生地の多い順（同じなら名前順）に 1 つずつ。 */
+  function supplierChoices(fabrics) {
+    var n = {};
+    (fabrics || []).forEach(function (f) { var s = fabricSupplier(f); if (s !== '') n['k:' + s] = (n['k:' + s] || 0) + 1; });
+    return Object.keys(n).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); }).map(function (k) { return k.slice(2); });
   }
   /**
    * 目盛りの数（M-61・基準 第4版）。間は 10・20・50・100 m のうち、0 から入荷時の長さまでの内側の倍数（0 を含む）が 6 個以下になる最小のもの。
@@ -2045,7 +2055,7 @@
     fabricNoteText: fabricNoteText, stdFromText: stdFromText, stdToText: stdToText, fabricFormProblems: fabricFormProblems, fabricRegisterPayload: fabricRegisterPayload, fabricEditFields: fabricEditFields,
     fabricEditPayload: fabricEditPayload, fabricActivePayload: fabricActivePayload, photoPayload: photoPayload,
     // 画面の見た目の仕上げ（U3）
-    unitsNumber: unitsNumber, fabricRowParts: fabricRowParts, fabricHeadSub: fabricHeadSub, fabricMatches: fabricMatches, ticksOf: ticksOf, TICK_DROP_RATIO: TICK_DROP_RATIO,
+    unitsNumber: unitsNumber, fabricRowParts: fabricRowParts, fabricHeadSub: fabricHeadSub, fabricMatches: fabricMatches, fabricSupplier: fabricSupplier, fabricSurelyEmpty: fabricSurelyEmpty, supplierChoices: supplierChoices, ticksOf: ticksOf, TICK_DROP_RATIO: TICK_DROP_RATIO,
     intakeLeaveText: intakeLeaveText, historyParts: historyParts,
     // 段 4 の補遺 第2部（廃棄・取消・戻しと削除待ちの一覧）
     RETIRE_FAILED: RETIRE_FAILED, UNRETIRE_FAILED: UNRETIRE_FAILED, RETIRE_FAILED_TEXT: RETIRE_FAILED_TEXT, UNRETIRE_FAILED_TEXT: UNRETIRE_FAILED_TEXT, RETIRE_MODES: RETIRE_MODES,

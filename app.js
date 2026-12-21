@@ -726,7 +726,7 @@
     ['fabric-title', 'fabric-summary', 'fabric-note', 'roll-title', 'who', 'dev-out', 'pending-text', 'adjusted', 'mf-title'].forEach(function (id) { setText(id, ''); });
     show('fabric-note', false);
     // 見た目の基準で足した部品も前の本人のものを残さない。検索の語は次の人の一覧を絞らない（M-50・M-51 ── tg-uilook-build 第1巡 B1-1）
-    $('list-search').value = '';
+    $('list-search').value = ''; $('list-supplier').value = ''; $('list-instock').setAttribute('aria-pressed', 'false');
     ['list-count', 'fabric-sub', 'fabric-deletewait', 'fabric-rolls-count', 'roll-sub', 'roll-tag', 'intake-sub', 'adjust-note', 'adjust-initial'].forEach(function (id) { setText(id, ''); });
     ['list-nomatch', 'fabric-deletewait'].forEach(function (id) { show(id, false); });
     ['fabric-head-thumb', 'gauge-ticks'].forEach(function (id) { clear($(id)); });
@@ -914,14 +914,30 @@
       show('to-deletewait', state.adminAllowed); // 削除待ち（段 4 の補遺 第2部 §31 の 5 ── 管理者だけ）
       renderJobsBand();
       showView('list');
+      renderSupplierPick(rowsFabrics());
       applySearch();
   }
-  // 検索（M-50）と件数（M-51）: 画面の中で絞る（受け口は変えない）
+  function rowsFabrics() { return Array.prototype.map.call($('fabric-list').children, function (li) { return li.zcFabric; }); }
+  // 仕入先のプルダウン（M-50a）: 選択肢は、いま出している一覧の仕入先から作る。描き直しても選びは保ち、その仕入先が無くなったら「すべて」に戻す。
+  // 選べる仕入先が 1 つ以下なら出さない
+  function renderSupplierPick(fabrics) {
+    var sel = $('list-supplier');
+    var cur = textOf(sel.value);
+    var names = L.supplierChoices(fabrics);
+    clear(sel);
+    [''].concat(names).forEach(function (v) { var o = document.createElement('option'); o.value = v; o.textContent = v === '' ? 'すべて' : v; sel.appendChild(o); });
+    var on = names.length > 1;
+    sel.value = on && names.indexOf(cur) >= 0 ? cur : '';
+    show('list-supplier-row', on);
+  }
+  // 検索（M-50）・仕入先（M-50a）・在庫がある生地だけ（M-50b）のすべてに当たる行だけを出し、件数（M-51）を数える: 画面の中で絞る（受け口は変えない）
   function applySearch() {
     var q = $('list-search').value || '';
+    var sup = textOf($('list-supplier').value);
+    var inStock = $('list-instock').getAttribute('aria-pressed') === 'true';
     var rows = $('fabric-list').children;
     var shown = 0;
-    for (var i = 0; i < rows.length; i++) { var on = L.fabricMatches(rows[i].zcFabric, q); rows[i].hidden = !on; if (on) shown += 1; }
+    for (var i = 0; i < rows.length; i++) { var on = L.fabricMatches(rows[i].zcFabric, q) && (sup === '' || L.fabricSupplier(rows[i].zcFabric) === sup) && !(inStock && L.fabricSurelyEmpty(rows[i].zcFabric)); rows[i].hidden = !on; if (on) shown += 1; }
     setText('list-count', shown + ' 種類');
     var none = rows.length > 0 && shown === 0;
     setText('list-nomatch', none ? '当たる生地がありません' : '');
@@ -4954,6 +4970,8 @@
   function wire() {
     if (cfg.label) { setText('env-label', cfg.label); show('env-label', true); }
     $('list-search').addEventListener('input', function () { applySearch(); });
+    $('list-supplier').addEventListener('change', function () { applySearch(); });
+    $('list-instock').addEventListener('click', function () { var b = $('list-instock'); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); applySearch(); });
     if (window.addEventListener) window.addEventListener('resize', fitDock);
     $('list-reload').addEventListener('click', function () { loadList(); });
     $('to-admin').addEventListener('click', function () { state.jobs.jump = false; openAdmin(); }); // 帯から開けなかったあとの印を残さない

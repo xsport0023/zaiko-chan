@@ -88,6 +88,8 @@
       background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-size: 15px; }
     textarea { min-height: 66px; }
     label { font-size: 15px; }
+    .pick { display: flex; align-items: center; gap: 10px; } .pick span { white-space: nowrap; } /* 仕入先で絞る（M-50a） */
+    .toggle[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; } .toggle[aria-pressed="true"]::before { content: "✓ "; } /* 在庫がある生地だけ（M-50b） */
     .search { display: block; }
 
     /* 一覧の行（E-2・E-3）と写真の小さい写し（M-42） */
@@ -308,7 +310,9 @@
       <h1 id="list-heading">生地を探す</h1>
       <p class="sub">生地を選ぶと、ロールごとの残量を確かめられます。</p>
     </div>
-    <label class="search"><input type="search" id="list-search" placeholder="生地名・カラー・記号で探す" aria-label="生地名・カラー・記号で探す" autocomplete="off"></label>
+    <label class="search"><input type="search" id="list-search" placeholder="生地名・カラー・記号・仕入先で探す" aria-label="生地名・カラー・記号・仕入先で探す" autocomplete="off"></label>
+    <label id="list-supplier-row" class="pick" hidden><span class="sub">仕入先</span><select id="list-supplier"></select></label>
+    <div class="row"><button type="button" id="list-instock" class="toggle" aria-pressed="false">在庫がある生地だけ表示</button></div>
     <div class="section-heading"><h2>生地一覧</h2><span id="list-count" class="sub"></span><button type="button" id="list-reload">読み直す</button></div>
     <ul id="fabric-list" class="list"></ul>
     <p id="list-nomatch" class="sub" hidden></p>
