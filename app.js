@@ -553,6 +553,7 @@
   // 受け口が期限切れ・トークンの形の拒否で断った: ここから、サインインが通るまで何も送らない（画面は残して変えさせない ── 入力は下書きに残る）
   // noPrompt: 自動のサインインを試さない（「別のアカウントに替える」── 同じアカウントで自動で入り直さないように）
   function needSignin(text, noPrompt) {
+    closeGuide();
     state.authed = false;
     stopCamera(); // 受け口が本人を通していない間はカメラを動かさない（段 5 の補遺 §6.1）
     if (state.view !== 'signin') state.resumeView = state.view;
@@ -647,6 +648,65 @@
     try { var id = window.google && window.google.accounts && window.google.accounts.id; if (id && typeof id.prompt === 'function') id.prompt(); } catch (e) { /* ボタンで入れる */ }
   }
   // 別のアカウントに替える（C0 ② 2-2）: 自動の選びを止め、サインインの画面を出す（ボタンで選ぶ）。本人が替わったときの扱いは onCredential の switchPerson のまま
+  // 本文はアプリ内だけで開く。別のアカウントや閉じた後の画面に遅い返事を出さない。
+  var guideSerial = 0;
+  function closeGuide() {
+    var dialog = $('guide-dialog');
+    if (!dialog || !dialog.open) return;
+    guideSerial += 1;
+    dialog.close();
+    $('guide-frame').srcdoc = '';
+    show('guide-frame', false);
+    setText('guide-note', '');
+  }
+
+  function guideAsset(asset, serial) {
+    if (!canAct()) return Promise.resolve(null);
+    return callApi(withToken({ kind: 'manual', asset: asset })).then(function (r) {
+      if (serial !== guideSerial || !fresh(r) || !canAct() || codeOf(r) !== 'OK') return null;
+      var d = r.reply.data;
+      return d && d.asset === asset && typeof d.content === 'string' ? d.content : null;
+    });
+  }
+
+  function openGuide() {
+    if (!canAct() || state.view !== 'list' || $('guide-dialog').open) return;
+    var serial = ++guideSerial;
+    show('guide-note', true);
+    setText('guide-note', 'マニュアルを読み込んでいます…');
+    $('guide-dialog').showModal();
+    guideAsset('book', serial).then(function (content) {
+      if (serial !== guideSerial) return;
+      if (!content) throw new Error('manual');
+      var raw = atob(content);
+      var bytes = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      $('guide-frame').srcdoc = new TextDecoder().decode(bytes);
+      show('guide-note', false);
+      show('guide-frame', true);
+    }).catch(function () {
+      if (serial === guideSerial) setText('guide-note', 'マニュアルを開けませんでした。閉じて、通信状態とサインインを確認してください。');
+    });
+  }
+
+  function bindGuide() {
+    var btn = $('guide-open');
+    if (!btn) return; // 画面ファイルの切替中
+    btn.hidden = false;
+    btn.addEventListener('click', openGuide);
+    $('guide-close').addEventListener('click', closeGuide);
+    $('guide-dialog').addEventListener('cancel', function (e) { e.preventDefault(); closeGuide(); });
+    window.addEventListener('pagehide', closeGuide);
+    window.addEventListener('message', function (e) {
+      var frame = $('guide-frame');
+      if (!$('guide-dialog').open || frame.hidden || e.source !== frame.contentWindow || e.origin !== 'null') return;
+      var key = e.data && e.data.manualVideo;
+      if (typeof key !== 'string' || !/^[a-z]{2,10}$/.test(key) || key === 'book' || !e.ports.length) return;
+      var port = e.ports[0];
+      guideAsset(key, guideSerial).then(function (content) { port.postMessage(content); port.close(); });
+    });
+  }
+
   function switchAccount() {
     try { var id = window.google && window.google.accounts && window.google.accounts.id; if (id && typeof id.disableAutoSelect === 'function') id.disableAutoSelect(); } catch (e) { /* ボタンは出す */ }
     state.noAutoPrompt = true;
@@ -686,6 +746,7 @@
     state.notices = []; state.afterSave = null; // 前の本人の知らせ・戻り先を残さない（AC-U-S-4）
     state.listShown = null; state.fabricShown = null; // 前の本人が出していた一覧・生地詳細の中身を、印を立てたときの描き直しに使わない（AC-U-C-1）
     clearHistory(); // 前の本人の履歴の表示を残さない（AC-U-C-1）
+    closeGuide();
     state.gen += 1;
     devSeparate();
     state.nav += 1; state.navLoading = false; state.histAfterNav = null; state.afterNav = null;
@@ -754,6 +815,7 @@
 
   // サインインを送る時点の区切り（対応表 §0.1）。待っている返事をすべて無効にし、待ちの印を戻し、画面を閉じる
   function beginSignin() {
+    closeGuide();
     state.gen += 1; // 区切りの前に送ったどの返事も、もう効かせない（読み取り・保存・照会・開発用の印・「詳しく」）
     devSeparate();
     state.authed = false;
@@ -5016,6 +5078,7 @@
   // ---- つなぐ ----
   function wire() {
     if (cfg.label) { setText('env-label', cfg.label); show('env-label', true); }
+    bindGuide();
     $('list-search').addEventListener('input', function () { applySearch(); });
     $('list-supplier').addEventListener('change', function () { applySearch(); });
     $('list-instock').addEventListener('click', function () { var b = $('list-instock'); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); applySearch(); });
