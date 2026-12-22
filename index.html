@@ -159,6 +159,9 @@
     .stepbar button { padding: 8px 4px; }
     #in-width-steps, #info-width-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } /* 生地幅は 6 つ（±1 m・±0.1 m・±0.01 m）を 3 列 2 行に */
     #intake-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* 入荷時の長さは 6 つ（±10 m・±1 m・±0.1 m）を 3 列 2 行に（E-32） */
+    #person, #retire-person { font-size: 16px; } /* iPhone で押したときに画面が拡大されない大きさ */
+    .picks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } /* 前に入れた名前の候補 */
+    .picks button { min-height: 44px; max-width: 100%; padding: 6px 14px; overflow-wrap: anywhere; }
     .seg { display: flex; gap: 6px; flex-wrap: wrap; }
     .seg label { flex: 1 1 0; min-height: 44px; min-width: 64px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--sec-line);
       border-radius: 10px; background: var(--surface); color: var(--strong); font-weight: 700; cursor: pointer; padding: 6px 10px; }
@@ -169,7 +172,11 @@
 
     /* 下の固定の帯（M-37） */
     .dock { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 640px; z-index: 5; margin: 0;
-      padding: 9px 18px calc(10px + env(safe-area-inset-bottom)); background: #f4f7fbf7; border-top: 1px solid var(--line); }
+      padding: 9px 18px calc(10px + env(safe-area-inset-bottom)); background: #f4f7fb; border-top: 1px solid var(--line); }
+    /* ボタンの下を生地一覧の「QRを読む」と同じ 36px 空ける ── スマートフォンの下端の操作（アプリを閉じる・切り替える）に触れないように（2026-12-22 ユーザー）。
+       生地一覧はボタンの下の文が、入荷登録は「送っています…」の行（18px）が、その分を取っている */
+    .dock:not(#dock-list) { padding-bottom: calc(36px + env(safe-area-inset-bottom)); }
+    #dock-intake.dock { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
     .dock > * + * { margin-top: 6px; }
     .dock .pair { display: flex; gap: 8px; align-items: stretch; }
     .dock .pair > button:not(.primary) { flex: none; }
@@ -502,6 +509,12 @@
         <label><input type="radio" name="save-type" value="discard"> 廃棄</label>
         </div>
       </div>
+      <div id="person-row" hidden>
+        <label for="person" id="person-label">使用者の名前（必須）</label>
+        <p id="person-need" class="msg" hidden></p>
+        <input type="text" id="person" maxlength="50" autocomplete="off">
+        <div id="person-picks" class="picks"></div>
+      </div>
       <div id="reason-row" hidden>
         <label for="reason">コメント（任意・500 字まで）</label><br>
         <textarea id="reason" rows="2" maxlength="500"></textarea>
@@ -525,6 +538,12 @@
     </div>
     <div id="retire-form" class="card" hidden>
       <h3 id="retire-title"></h3>
+      <div id="retire-person-row" hidden>
+        <label for="retire-person" id="retire-person-label">使用者の名前（必須）</label>
+        <p id="retire-person-need" class="msg" hidden></p>
+        <input type="text" id="retire-person" maxlength="50" autocomplete="off">
+        <div id="retire-person-picks" class="picks"></div>
+      </div>
       <p><label for="retire-reason" id="retire-reason-label">理由</label><br><textarea id="retire-reason" rows="2" maxlength="500"></textarea></p>
       <p id="retire-problem" class="msg" style="white-space:pre-line" hidden></p>
       <div class="row"><button type="button" id="retire-cancel">やめる</button>

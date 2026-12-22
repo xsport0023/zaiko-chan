@@ -796,6 +796,7 @@
     ['fabric-head-thumb', 'gauge-ticks'].forEach(function (id) { clear($(id)); });
     clear($('mf-type')); // 前の本人の生地マスタの種類・見出しを残さない（S4BUI-R1-9）
     $('reason').value = '';
+    ['person', 'retire-person'].forEach(function (id) { $(id).value = ''; clear($(id + '-picks')); });
     showView('signin');
     msg(''); result('');
     renderDetails(); renderFooter(); renderPendingBar();
@@ -998,6 +999,43 @@
     var next = on ? now.filter(function (x) { return x !== id; }) : now.concat([id]);
     try { st.setItem(favKey(), JSON.stringify(next)); } catch (e) { msg('この端末に保存できないため、よく使う生地に登録できませんでした', 'read', 'bad'); }
     renderFavorite();
+  }
+  // 使用者・廃棄者の名前の候補: アカウントではなく端末ごとに覚える（ユーザーの答え 2026-12-22）。同じ端末なら、だれのサインインでも同じ候補が出る
+  var PERSON_KEY = 'zc_person_v1';
+  function persons() { var st = storage(); if (!st) return []; try { return L.personsOf(st.getItem(PERSON_KEY)); } catch (e) { return []; } }
+  function rememberPerson(name) { var st = storage(); try { st.setItem(PERSON_KEY, JSON.stringify(L.personsWith(persons(), name))); } catch (e) { /* 残せなくても保存は続ける（候補に出ないだけ） */ } }
+  // 名前の欄を描く。pre: 部品の id の頭（'' か 'retire-'）、who: 「使用者」か「廃棄者」、set: 候補を押したときに値を入れる
+  function renderPerson(pre, on, who, value, locked, set) {
+    show(pre + 'person-row', on);
+    var inp = $(pre + 'person'), picks = $(pre + 'person-picks');
+    clear(picks);
+    if (inp.value !== value) inp.value = value;
+    if (!on) return;
+    setText(pre + 'person-label', who + 'の名前（必須）');
+    inp.disabled = locked;
+    var need = !locked && !L.personOk(value);
+    setText(pre + 'person-need', need ? who + 'の名前を入れてください' : '');
+    show(pre + 'person-need', need);
+    persons().forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = n;
+      b.disabled = locked;
+      b.setAttribute('aria-pressed', n === L.personText(value) ? 'true' : 'false');
+      b.addEventListener('click', function () { set(n); });
+      picks.appendChild(b);
+    });
+  }
+  function setDraftPerson(v) {
+    var dr = state.roll && draftOf(state.roll.rollId);
+    if (dr && !editLocked() && !rollPending(state.roll.rollId)) dr.person = v;
+    renderRoll();
+  }
+  function setRetirePerson(v) {
+    var rt = state.retire;
+    if (!rt || (state.pending && isRetireKind(state.pending.kind) && state.pending.rollId === rt.rollId)) return;
+    rt.person = v;
+    renderRoll();
   }
   function renderFavorite() {
     var on = favorites().indexOf(state.fabricId) >= 0;
@@ -1297,6 +1335,7 @@
       });
       var shape = L.formShape(roll.remainingUnits, dr.adjusted);
       show('type-row', shape.showType);
+      renderPerson('', shape.showType, L.personLabel(dr.chosen), dr.person || '', locked, setDraftPerson); // 減らすときは名前が必須
       show('reason-row', shape.showReason); // コメントは使用・廃棄・訂正のどれでも（AC-U-W-12）
       var ta = $('reason');
       if (ta.value !== dr.reason) ta.value = dr.reason;
@@ -1541,7 +1580,7 @@
     var dr = roll ? draftOf(roll.rollId) : null;
     return {
       editable: L.rollEditable(roll, state.rollEpoch) && !!dr && state.view === 'roll', epoch: state.rollEpoch,
-      current: roll ? roll.remainingUnits : undefined, adjusted: dr ? dr.adjusted : undefined, chosen: dr ? dr.chosen : null, reason: dr ? dr.reason : '',
+      current: roll ? roll.remainingUnits : undefined, adjusted: dr ? dr.adjusted : undefined, chosen: dr ? dr.chosen : null, person: dr ? dr.person : '', reason: dr ? dr.reason : '',
       busy: !canAct() || state.navLoading || busySaving() || devRunning() || (devStaleRoll !== null && !!roll && devStaleRoll === roll.rollId), pending: state.pending, // devRunning: 続けて保存・続けて読むの間（C4 の道具）
     };
   }
@@ -1553,7 +1592,8 @@
     var zero = L.zeroConfirmText(dr.adjusted, roll.deleteWaitDays); // 0 m で保存する前に確かめる（C0 ③ 3-3 ── 戻せないことを押す前に知らせる）
     if (zero && !window.confirm(zero)) return;
     var operationId = L.newOperationId(state.rollEpoch, Date.now(), randomBytes());
-    var payload = L.savePayload({ operationId: operationId, roll: roll, adjusted: dr.adjusted, chosen: dr.chosen, reason: dr.reason });
+    var payload = L.savePayload({ operationId: operationId, roll: roll, adjusted: dr.adjusted, chosen: dr.chosen, person: dr.person, reason: dr.reason });
+    if (payload.person) rememberPerson(payload.person);
     state.pending = { kind: 'save', sub: state.sub, operationId: operationId, payload: payload, rollId: roll.rollId, fabricId: roll.fabricId || null, label: fabricNameOf(maskRoll(roll, state.rollSerial)) + ' ' + textOf(roll.rollLabel), labelStyle: 'name', labelTail: ' ' + textOf(roll.rollLabel), base: roll.remainingUnits, phase: 'sending', sends: 0, seq: 0, inflight: false, transmitted: false }; // transmitted: 保存の本文を受け口へ送り始めたか（第2巡 R2-1）
     result('');
     sendSave();
@@ -1776,7 +1816,7 @@
       if (keepEd) keepEd.keeps[p.kind === 'correct' ? 'initial' : 'info'] = true;
     } else if (!state.pending && p.payload && p.rollId && p.kind === 'save') {
       // 保存を手放した（失敗と決まった・受け付けられなかった など）: その保存の中身を、元のロールの下書きに戻す（C2-R9）
-      state.drafts[p.rollId] = { adjusted: p.payload.remainingUnits, chosen: p.payload.saveType || null, reason: p.payload.reason || '', base: typeof p.base === 'number' ? p.base : null };
+      state.drafts[p.rollId] = { adjusted: p.payload.remainingUnits, chosen: p.payload.saveType || null, person: p.payload.person || '', reason: p.payload.reason || '', base: typeof p.base === 'number' ? p.base : null };
     }
     var onThatRoll = !!p.rollId && state.view === 'roll' && !!state.roll && state.roll.rollId === p.rollId;
     if (o.outcome !== 'success' && !state.pending && p.rollId && !onThatRoll && !f.signin) {
@@ -3557,13 +3597,29 @@
     });
     if (!made) { clearPrint(); resultBad('op', Q.TEXT.cannotMake); renderAll(); return; } // 1 本でも作れなければ刷らない
     lb.printing = items;
+    lb.printSign = false; lb.printHint = false;
     renderAll();
-    window.print();
+    try { window.print(); } catch (e) { /* 開けなかった: 下の時間切れで知らせる */ }
+    // 窓が閉じた合図（afterprint）が来ない端末でも黙り込まない: 少し待って来なければ、同じ確かめへ進む。窓が開いた合図も無ければ案内を添える
+    setTimeout(function () {
+      if (state.labels !== lb || lb.printing !== items) return;
+      lb.printHint = !lb.printSign;
+      printEnded();
+    }, PRINT_WAIT_MS);
   }
-  // 印刷の窓が閉じた（刷ったか・やめたかは分からない）: 刷れたロールの確かめを出す
-  function afterPrinted() {
+  var PRINT_WAIT_MS = 3000;
+  function printOpened() { state.labels.printSign = true; } // beforeprint
+  function afterPrinted() { // afterprint
     var lb = state.labels;
-    clearPrint();
+    lb.printSign = true;
+    if (lb.printHint) { lb.printHint = false; renderAll(); }
+    printEnded();
+  }
+  // 印刷の窓が閉じた（刷ったか・やめたかは分からない）: 刷れたロールの確かめを出す。
+  // ★ ここで刷る中身（print-layer）を消さない: iPhone は窓を出した時点で afterprint を出し、プリンターや用紙を選ぶとページを作り直す。先に消すと白紙になる
+  //   （2026-12-22 ユーザーの実機、iOS 27.3.1）。確かめが終わったときに renderLabels が消す
+  function printEnded() {
+    var lb = state.labels;
     if (!lb.printing) return;
     lb.confirm = lb.printing.map(function (x) { return { roll: x, on: true }; });
     lb.printing = null;
@@ -3664,6 +3720,7 @@
   var labelRows = { pickKey: null, pick: [], confKey: null, conf: [] }; // 出している行（中身が替わったときだけ描き直す）
   function renderLabels() {
     var lb = state.labels;
+    if (!lb.printing && !lb.confirm) clearPrint(); // 刷る中身は、確かめが終わるまで残す（printEnded の注）
     var conf = lb.confirm, waiting = ownWaiting(), ready = labelsReady();
     $('labels-f-new').checked = !lb.all; $('labels-f-all').checked = lb.all;
     Q.ALL_FACES.forEach(function (f) { var c = $('labels-face-' + f); c.checked = lb.faces.indexOf(f) >= 0; c.disabled = !!lb.printing; });
@@ -3710,6 +3767,7 @@
       else if (lb.stale) { if (lb.noEpoch) notes.push(Q.TEXT.noEpoch); notes.push(Q.TEXT.notReread); }
       else if (typeof lb.epoch !== 'number') notes.push(Q.TEXT.noEpoch);
     }
+    if (conf && lb.printHint) notes.unshift(Q.TEXT.printNoSign);
     setText('labels-note', notes.join('\n')); show('labels-note', notes.length > 0);
     $('labels-reload').disabled = !canAct() || state.navLoading;
   }
@@ -4086,14 +4144,15 @@
     if (rt && p && isRetireKind(p.kind) && p.rollId === rt.rollId) return;
     state.retire = null;
     $('retire-reason').value = '';
+    $('retire-person').value = '';
   }
   // 欄を開く（mode: discard・cancel は受け口の印 canRetire、unretire は canUnretire のときだけ）
   function openRetire(mode) {
     var roll = state.roll;
     if (retireLocked() || !L.retireForm(mode)) return;
     if (mode === 'unretire' ? roll.canUnretire !== true : roll.canRetire !== true) return;
-    var keep = state.retire && state.retire.rollId === roll.rollId && state.retire.mode === mode ? state.retire.reason : '';
-    state.retire = { rollId: roll.rollId, mode: mode, reason: keep };
+    var keep = state.retire && state.retire.rollId === roll.rollId && state.retire.mode === mode ? state.retire : null;
+    state.retire = { rollId: roll.rollId, mode: mode, reason: keep ? keep.reason : '', person: keep ? keep.person : '' };
     renderRoll();
   }
   function closeRetire() {
@@ -4122,19 +4181,21 @@
     var ta = $('retire-reason');
     if (ta.value !== rt.reason) ta.value = rt.reason;
     ta.disabled = pendingThis || !canAct();
+    renderPerson('retire-', rt.mode === 'discard', '廃棄者', rt.person || '', ta.disabled, setRetirePerson); // 丸ごと廃棄だけ名前が必須
     var problem = pendingThis ? '結果を待っています（変えられません）' : '';
     setText('retire-problem', problem);
     show('retire-problem', !!problem);
-    $('retire-send').disabled = locked || !L.retireReasonOk(rt.mode, rt.reason) || (rt.mode === 'unretire' ? roll.canUnretire !== true : roll.canRetire !== true);
+    $('retire-send').disabled = locked || !L.retireReasonOk(rt.mode, rt.reason) || (rt.mode === 'discard' && !L.personOk(rt.person)) || (rt.mode === 'unretire' ? roll.canUnretire !== true : roll.canRetire !== true);
     $('retire-cancel').disabled = pendingThis;
   }
   function sendRetire() {
     var rt = state.retire, roll = state.roll;
-    if (!rt || !roll || roll.rollId !== rt.rollId || retireLocked() || !L.retireReasonOk(rt.mode, rt.reason) || typeof roll.version !== 'number') return;
+    if (!rt || !roll || roll.rollId !== rt.rollId || retireLocked() || !L.retireReasonOk(rt.mode, rt.reason) || (rt.mode === 'discard' && !L.personOk(rt.person)) || typeof roll.version !== 'number') return;
     if (rt.mode === 'unretire' ? roll.canUnretire !== true : roll.canRetire !== true) return;
     if (!window.confirm(L.retireConfirmText(rt.mode, roll.deleteWaitDays))) return; // 確かめの窓（§29 ── ★ 文は案）
     var operationId = L.newOperationId(state.rollEpoch, Date.now(), randomBytes());
-    var payload = L.retirePayload(operationId, roll, rt.mode, rt.reason);
+    var payload = L.retirePayload(operationId, roll, rt.mode, rt.reason, rt.person);
+    if (payload.person) rememberPerson(payload.person);
     var kind = rt.mode === 'unretire' ? 'unretire' : 'retire';
     state.pending = { kind: kind, sub: state.sub, operationId: operationId, payload: payload, rollId: roll.rollId, fabricId: roll.fabricId || null, label: fabricNameOf(maskRoll(roll, state.rollSerial)) + ' ' + textOf(roll.rollLabel), labelStyle: 'name', labelTail: ' ' + textOf(roll.rollLabel), version: roll.version, mode: kind === 'retire' ? rt.mode : null, phase: 'sending', sends: 0, seq: 0, inflight: false, transmitted: false };
     result('');
@@ -4548,7 +4609,7 @@
   function devOut(lines) { setText('dev-out', lines.join('\n')); }
   function devSaveBody(opId) {
     var dr = draftOf(state.roll.rollId);
-    return L.savePayload({ operationId: opId, roll: state.roll, adjusted: dr.adjusted, chosen: dr.chosen, reason: dr.reason });
+    return L.savePayload({ operationId: opId, roll: state.roll, adjusted: dr.adjusted, chosen: dr.chosen, person: L.personOk(dr.person) ? dr.person : '開発用の試し', reason: dr.reason });
   }
   function devReady() {
     if (!canAct()) return false;
@@ -4771,7 +4832,7 @@
       i++;
       var opId = L.newOperationId(epoch, Date.now(), randomBytes());
       // 本文は画面の保存と同じ組み立て（logic.js の savePayload）。種別は「使用」
-      var body = L.savePayload({ operationId: opId, roll: { rollId: rid, version: cur.version, remainingUnits: cur.remaining }, adjusted: cur.remaining - 1, chosen: 'use', reason: '' });
+      var body = L.savePayload({ operationId: opId, roll: { rollId: rid, version: cur.version, remainingUnits: cur.remaining }, adjusted: cur.remaining - 1, chosen: 'use', person: '開発用の試し', reason: '' });
       // 画面の保存と同じ形の「送っている保存」にする。返事の前に区切りが替わっても、画面の仕組み（beginSignin・照会）がこの保存を扱う
       var p = { sub: state.sub, operationId: opId, payload: body, rollId: rid, label: label, base: cur.remaining, phase: 'sending', sends: 1, seq: 1, inflight: true, transmitted: false };
       state.pending = p;
@@ -5132,6 +5193,7 @@
     $('result-qr-roll').addEventListener('click', function () { var q = state.resultQr; if (q) openRoll(q.rollId); });
     $('result-qr-again').addEventListener('click', function () { var q = state.resultQr; if (q) openResultQr(q.rollId, q.label); });
     $('result-qr-close').addEventListener('click', closeResultQr);
+    window.addEventListener('beforeprint', printOpened);
     window.addEventListener('afterprint', afterPrinted);
     takeEntry();
     $('master-back').addEventListener('click', function () { loadList(); });
@@ -5222,6 +5284,8 @@
     for (var i = 0; i < radios.length; i++) {
       radios[i].addEventListener('change', function (e) { var dr = state.roll && draftOf(state.roll.rollId); if (dr && !editLocked() && !rollPending(state.roll.rollId)) { dr.chosen = e.target.value; } renderRoll(); });
     }
+    $('person').addEventListener('input', function (e) { setDraftPerson(e.target.value); });
+    $('retire-person').addEventListener('input', function (e) { setRetirePerson(e.target.value); });
     $('reason').addEventListener('input', function (e) { var dr = state.roll && draftOf(state.roll.rollId); if (dr && !editLocked() && !rollPending(state.roll.rollId)) dr.reason = e.target.value; $('save').disabled = !L.canSave(saveState()); });
     var devButtons = document.querySelectorAll('button[data-dev]');
     for (var j = 0; j < devButtons.length; j++) {
