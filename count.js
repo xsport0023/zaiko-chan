@@ -345,7 +345,7 @@
             return hit.map(function (x) {
               return el('li', {}, [el('button', { type: 'button', cls: 'rowbtn count-row', on: { click: function () { goItem(x.itemId); } } }, [
                 thumb(x),
-                el('span', { cls: 'fname', text: x.name + (x.active ? '' : '（使わない）') }), el('span', { cls: 'amount total', text: qtyText(x) })])]);
+                el('span', { cls: 'fname', text: x.name + (x.active ? '' : '（使わない）') }, [x.supplier ? el('span', { cls: 'sub supplier', text: x.supplier }) : null]), el('span', { cls: 'amount total', text: qtyText(x) })])]);
             });
           });
           put(none, S.items === null || hit.length ? '' : all.length ? '当てはまる商品がありません' : '商品がありません');
