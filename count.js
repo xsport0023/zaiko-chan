@@ -109,7 +109,7 @@
     var doc = D.document, layer = doc.getElementById('count-layer');
     var S; // 本人ごとの状態
     var syncNow = null; // いま出している画面の、変わった所を書き直す関数
-    function fresh() { return { screen: null, open: false, suspended: false, group: null, itemId: null, items: null, epoch: undefined, badRows: 0, seq: 0, loading: false, note: null, pending: null, draft: null, form: null, hist: null, print: null, search: '', showOff: false, pics: {}, picQueue: [], picBusy: false }; }
+    function fresh() { return { screen: null, open: false, suspended: false, group: null, tab: 0, itemId: null, items: null, epoch: undefined, badRows: 0, seq: 0, loading: false, note: null, pending: null, draft: null, form: null, hist: null, print: null, search: '', showOff: false, pics: {}, picQueue: [], picBusy: false }; }
     function freshDraft() { return { type: null, qty: '', person: '', note: '', seenMoves: null, seenCounts: null, pick: null, swap: null, kept: null, shrinking: false }; }
     S = fresh();
 
@@ -135,6 +135,12 @@
     function groupIcon(name) {
       var m = (D.icons && D.icons.groups) || {}, k = Object.keys(m).filter(function (x) { return nameKey(x) === nameKey(name); })[0];
       return k === undefined ? '' : m[k];
+    }
+    // 入り口のタブ（tile-icons.js の tabs）。品種の名前が書いてあるタブの番号。どこにも書いていない品種は初めのタブ
+    function tabOf(name) {
+      var n = 0;
+      ((D.icons && D.icons.tabs) || []).forEach(function (t, i) { if (i && (t.groups || []).some(function (x) { return nameKey(x) === nameKey(name); })) n = i; });
+      return n;
     }
     function field(label, input) { return el('label', { cls: 'count-field' }, [el('span', { cls: 'sub', text: label }), input]); }
     function empty(e) { while (e.firstChild) e.removeChild(e.firstChild); }
@@ -244,7 +250,7 @@
     function close() { if (S.screen === 'print') { S.print = null; D.printDone(); } dropPics(); S.open = false; S.screen = null; S.note = null; syncNow = null; empty(layer); D.cover(false); sync(); }
     function goHome() { show('home', true); load(); }
     function toHome() { S.note = null; goHome(); }
-    function goList(group) { if (group !== S.group) S.search = ''; S.group = group; show('list'); load(); }
+    function goList(group) { if (group !== S.group) S.search = ''; S.group = group; S.tab = tabOf(group); show('list'); load(); }
     function goItem(id) { S.itemId = id; S.draft = freshDraft(); S.hist = null; show('item'); load(); loadHistory(); }
     function leaveItem() { var x = item(); if (x || S.group !== null) goList(x ? x.group : S.group); else toHome(); }
 
@@ -318,11 +324,19 @@
 
     // ---- 入り口 ----
     function home() {
+      var fabric = tile('生地', (D.icons && D.icons.fabric) || '', close);
+      var tabs = ((D.icons && D.icons.tabs) || []).map(function (t, i) { return btn(t.name, function () { S.tab = i; sync(); }, 'toggle'); }), bar = el('div', { cls: 'count-tabs' }, tabs);
       var box = el('div', { cls: 'count-tiles' }), bad = el('p', { cls: 'sub' }), add = btn('点数管理の商品を登録', function () { openForm(null); });
       return {
-        title: '在庫ちゃん', kids: [el('h1', { text: '品目を選ぶ', cls: 'count-h1' }), tile('生地', (D.icons && D.icons.fabric) || '', close), box, bad, el('div', { cls: 'row' }, [add, btn('読み直す', load)])],
+        title: '在庫ちゃん', kids: [el('h1', { text: '品目を選ぶ', cls: 'count-h1' }), bar, fabric, box, bad, el('div', { cls: 'row' }, [add, btn('読み直す', load)])],
         sync: function () {
           var gs = S.items ? groupsOf(S.items).filter(function (g) { return g.active > 0 || D.isAdmin(); }) : [];
+          // 品種の在るタブだけを出す。初めのタブ（生地が在る）しか無ければ、タブそのものを出さない
+          var used = tabs.map(function (b, i) { return i === 0 || gs.some(function (g) { return tabOf(g.name) === i; }); }), at = used[S.tab] ? S.tab : 0;
+          tabs.forEach(function (b, i) { b.hidden = !used[i]; b.setAttribute('aria-pressed', i === at ? 'true' : 'false'); });
+          bar.hidden = used.filter(Boolean).length < 2;
+          fabric.hidden = at !== 0;
+          gs = gs.filter(function (g) { return tabOf(g.name) === at; });
           fill(box, gs, function () { return gs.map(function (g) { return tile(g.name + (g.active ? '' : '（使わない商品だけ）'), groupIcon(g.name), function () { goList(g.name); }); }); });
           put(bad, D.isAdmin() && S.badRows ? '点数管理の記録に、読めない行が ' + S.badRows + ' 行あります。持ち主に知らせてください' : '');
           add.hidden = !D.isAdmin(); add.disabled = !ready();
@@ -499,7 +513,7 @@
         if (f.itemId) { var x = cur(); if (!x) return; body.kind = 'countEdit'; body.itemId = x.itemId; body.rev = f.base.rev; body.active = f.active; }
         send(body, body.name + ' の' + (f.itemId ? '登録内容' : '登録'), function (y) {
           if (S.form !== f || S.screen !== 'form') return;
-          if (f.itemId) { S.itemId = y.itemId; S.draft = freshDraft(); S.group = y.group; show('item', true); loadHistory(); } else { S.group = y.group; f.group = y.group; f.name = f.modelNo = f.size = f.keywords = ''; }
+          if (f.itemId) { S.itemId = y.itemId; S.draft = freshDraft(); S.group = y.group; show('item', true); loadHistory(); } else { S.group = y.group; S.tab = tabOf(y.group); f.group = y.group; f.name = f.modelNo = f.size = f.keywords = ''; }
         });
       }
       return {

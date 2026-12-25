@@ -261,7 +261,8 @@
     .count-row { grid-template-columns: 47px minmax(0, 1fr) auto; min-height: 60px; } .count-row .fname, .count-copy .fname { overflow-wrap: anywhere; } .count-row .supplier { white-space: normal; }
     .count-qty { font-size: 42px; font-weight: 800; letter-spacing: -.03em; line-height: 1.16; color: var(--blue); font-variant-numeric: tabular-nums; }
     .count-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .count-types button { padding: 8px 2px; }
-    .count-types .toggle[aria-pressed="true"]::before { content: none; }
+    .count-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } .count-tabs button { padding: 8px 2px; }
+    .count-types .toggle[aria-pressed="true"]::before, .count-tabs .toggle[aria-pressed="true"]::before { content: none; }
     .count-steps { display: grid; grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr; gap: 6px; } .count-steps button { padding: 8px 2px; }
     #count-layer .count-num { font-size: 22px; font-weight: 800; text-align: center; padding: 6px 2px; }
     .count-field { display: grid; gap: 4px; } #count-layer input { font-size: 16px; }
